@@ -36,12 +36,5 @@ export async function POST(req: Request) {
     abortSignal: req.signal,
   })
 
-  return result.toUIMessageStreamResponse({
-    onFinish: async ({ isAborted }) => {
-      if (isAborted) {
-        console.log("Aborted")
-      }
-    },
-    consumeSteam: consumeStream,
-  })
+  return result.toUIMessageStreamResponse()
 }
