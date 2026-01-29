@@ -32,7 +32,9 @@ export default function LoginPage() {
       })
       if (error) throw error
       router.push("/dashboard")
+      router.refresh()
     } catch (error: unknown) {
+      console.error("[v0] Login error:", error)
       setError(error instanceof Error ? error.message : "An error occurred")
     } finally {
       setIsLoading(false)

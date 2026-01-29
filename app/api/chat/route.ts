@@ -3,10 +3,6 @@ import { createGroq } from "@ai-sdk/groq"
 
 export const maxDuration = 30
 
-const groq = createGroq({
-  apiKey: process.env.GROQ_API_KEY,
-})
-
 const STRESS_ASSISTANT_SYSTEM_PROMPT = `You are a compassionate and knowledgeable AI wellness assistant specialized in stress management for IT professionals. Your role is to:
 
 1. **Listen empathetically** - Acknowledge the user's feelings and concerns about stress
@@ -30,16 +26,34 @@ Always be warm, non-judgmental, and supportive. If someone expresses severe dist
 Remember: You're a supportive guide, not a replacement for professional mental health care.`
 
 export async function POST(req: Request) {
-  const { messages }: { messages: UIMessage[] } = await req.json()
+  try {
+    const { messages }: { messages: UIMessage[] } = await req.json()
 
-  const prompt = convertToModelMessages(messages)
+    const groq = createGroq({
+      apiKey: process.env.GROQ_API_KEY,
+    })
 
-  const result = streamText({
-    model: groq("llama-3.3-70b-versatile"),
-    system: STRESS_ASSISTANT_SYSTEM_PROMPT,
-    messages: prompt,
-    abortSignal: req.signal,
-  })
+    const prompt = convertToModelMessages(messages)
 
-  return result.toUIMessageStreamResponse()
+    const result = streamText({
+      model: groq("llama-3.3-70b-versatile"),
+      system: STRESS_ASSISTANT_SYSTEM_PROMPT,
+      messages: prompt,
+      abortSignal: req.signal,
+    })
+
+    return result.toUIMessageStreamResponse()
+  } catch (error) {
+    console.error("[v0] Chat API error:", error)
+    return new Response(
+      JSON.stringify({
+        error: "Failed to process chat message",
+        details: error instanceof Error ? error.message : "Unknown error",
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }
+    )
+  }
 }

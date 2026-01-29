@@ -19,15 +19,19 @@ export default async function DashboardPage() {
   }
 
   // Fetch recent stress results
-  const { data: recentResults } = await supabase
+  const { data: recentResults, error } = await supabase
     .from("stress_results")
     .select("*")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(5)
 
+  if (error) {
+    console.error("[v0] Error fetching stress results:", error)
+  }
+
   const latestResult = recentResults?.[0]
-  const levelInfo = latestResult ? STRESS_LEVEL_INFO[latestResult.level as StressLevel] : null
+  const levelInfo = latestResult ? STRESS_LEVEL_INFO[latestResult.stress_level as StressLevel] : null
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
@@ -88,10 +92,9 @@ export default async function DashboardPage() {
             <div
               className={cn(
                 "h-1",
-                latestResult.level === "low" && "bg-green-500",
-                latestResult.level === "moderate" && "bg-yellow-500",
-                latestResult.level === "high" && "bg-orange-500",
-                latestResult.level === "severe" && "bg-red-500",
+                latestResult.stress_level === "low" && "bg-green-500",
+                latestResult.stress_level === "medium" && "bg-yellow-500",
+                latestResult.stress_level === "high" && "bg-orange-500",
               )}
             />
             <CardHeader>
@@ -109,12 +112,12 @@ export default async function DashboardPage() {
                   <div className="flex items-center gap-4 mb-4">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
                       <span className="text-2xl font-bold text-primary">
-                        {Math.round((latestResult.score / 72) * 100)}%
+                        {latestResult.stress_percentage || Math.round((latestResult.questionnaire_score / 72) * 100)}%
                       </span>
                     </div>
                     <div>
                       <p className={cn("text-lg font-semibold", levelInfo.color)}>{levelInfo.title}</p>
-                      <p className="text-sm text-muted-foreground">Score: {latestResult.score} / 72</p>
+                      <p className="text-sm text-muted-foreground">Score: {latestResult.questionnaire_score} / 72</p>
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">{levelInfo.description}</p>
@@ -187,7 +190,7 @@ export default async function DashboardPage() {
             <CardContent>
               <div className="space-y-3">
                 {recentResults.slice(1).map((result) => {
-                  const info = STRESS_LEVEL_INFO[result.level as StressLevel]
+                  const info = STRESS_LEVEL_INFO[result.stress_level as StressLevel]
                   return (
                     <div
                       key={result.id}
@@ -197,16 +200,15 @@ export default async function DashboardPage() {
                         <div
                           className={cn(
                             "h-3 w-3 rounded-full",
-                            result.level === "low" && "bg-green-500",
-                            result.level === "moderate" && "bg-yellow-500",
-                            result.level === "high" && "bg-orange-500",
-                            result.level === "severe" && "bg-red-500",
+                            result.stress_level === "low" && "bg-green-500",
+                            result.stress_level === "medium" && "bg-yellow-500",
+                            result.stress_level === "high" && "bg-orange-500",
                           )}
                         />
                         <span className={cn("font-medium", info.color)}>{info.title}</span>
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <span>{Math.round((result.score / 72) * 100)}%</span>
+                        <span>{result.stress_percentage || Math.round((result.questionnaire_score / 72) * 100)}%</span>
                         <span>{new Date(result.created_at).toLocaleDateString()}</span>
                       </div>
                     </div>

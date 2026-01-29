@@ -78,20 +78,26 @@ export function QuestionnaireForm() {
       } = await supabase.auth.getUser()
 
       if (user) {
-        await supabase.from("stress_results").insert({
+        const { error } = await supabase.from("stress_results").insert({
           user_id: user.id,
           score: result.score,
-          level: result.level,
-          questionnaire_answers: answers,
+          stress_level: result.level,
+          questionnaire_data: answers,
           category_scores: result.categoryScores,
         })
+        
+        if (error) {
+          console.error("[v0] Database error:", error)
+          throw error
+        }
       }
 
       // Store result in sessionStorage for the results page
       sessionStorage.setItem("stressResult", JSON.stringify(result))
       router.push("/questionnaire/results")
     } catch (error) {
-      console.error("Error submitting questionnaire:", error)
+      console.error("[v0] Error submitting questionnaire:", error)
+      alert("Failed to save your assessment. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
