@@ -1,6 +1,11 @@
-import { consumeStream, convertToModelMessages, streamText, type UIMessage } from "ai"
+import { convertToModelMessages, streamText, type UIMessage } from "ai"
+import { createGroq } from "@ai-sdk/groq"
 
 export const maxDuration = 30
+
+const groq = createGroq({
+  apiKey: process.env.GROQ_API_KEY,
+})
 
 const STRESS_ASSISTANT_SYSTEM_PROMPT = `You are a compassionate and knowledgeable AI wellness assistant specialized in stress management for IT professionals. Your role is to:
 
@@ -30,7 +35,7 @@ export async function POST(req: Request) {
   const prompt = convertToModelMessages(messages)
 
   const result = streamText({
-    model: "openai/gpt-4o-mini",
+    model: groq("llama-3.3-70b-versatile"),
     system: STRESS_ASSISTANT_SYSTEM_PROMPT,
     messages: prompt,
     abortSignal: req.signal,
